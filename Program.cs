@@ -15,7 +15,7 @@ System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.DefaultMapInboundClaims 
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ─── JWT ───────────────────────────────────────────────────────────────────
+// ─── JWT ───────────────────────────────────────────────────────────────[...]
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -41,14 +41,14 @@ builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 
-// ─── Database ─────────────────────────────────────────────────────────────
+// ─── Database ──────────────────────────────────────────────────────────[...]
 builder.Services.AddDbContext<TeatroEventsDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
     options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 0)));
 });
 
-// ─── Services ─────────────────────────────────────────────────────────────
+// ─── Services ──────────────────────────────────────────────────────────[...]
 builder.Services.AddScoped<IPlayService,        PlayService>();
 builder.Services.AddScoped<ISeatService,        SeatService>();
 builder.Services.AddScoped<IPerformanceService, PerformanceService>();
@@ -60,9 +60,12 @@ builder.Services.AddScoped<IQrService,          QrService>();
 builder.Services.AddScoped<IMetricsService,     MetricsService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 
+// ─── HttpClient para webhooks ──────────────────────────────────────────────
+builder.Services.AddHttpClient<PurchaseService>();
+
 builder.Services.AddHostedService<PerformanceStatusUpdaterService>();
 
-// ─── CORS ─────────────────────────────────────────────────────────────────
+// ─── CORS ───────────────────────────────────────────────────────────────[...]
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -74,7 +77,7 @@ StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
 
 var app = builder.Build();
 
-// ─── Seed ──────────────────────────────────────────────────────────────────
+// ─── Seed ───────────────────────────────────────────────────────────────[...]
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<TeatroEventsDbContext>();
