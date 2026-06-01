@@ -19,5 +19,11 @@ public class Seat
     [Column("updated_at")]
     public DateTime UpdatedAt { get; set; }
     
+    /// <summary>
+    /// Computed property that returns the row identifier (RowName as string)
+    /// </summary>
+    [NotMapped]
+    public string Row => RowName.ToString();
+    
     public ICollection<PerformanceSeat> PerformanceSeats { get; set; } = new List<PerformanceSeat>();
 }
