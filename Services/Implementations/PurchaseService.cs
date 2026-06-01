@@ -3,7 +3,7 @@ using service_eventos_eventual.Database.Data;
 using service_eventos_eventual.DTOs;
 using service_eventos_eventual.Models;
 using service_eventos_eventual.Response;
-using service_eventos_eventual.Services.Interfaces;
+using service_eventos_eternal.Services.Interfaces;
 
 namespace service_eventos_eventual.Services.Implementations;
 
@@ -13,20 +13,23 @@ public class PurchaseService : IPurchaseService
     private readonly IQrService _qrService;
     private readonly IPaymentService _paymentService;
     private readonly ILogger<PurchaseService> _logger;
+    private readonly HttpClient _httpClient;
 
     public PurchaseService(
         TeatroEventsDbContext context,
         IQrService qrService,
         IPaymentService paymentService,
-        ILogger<PurchaseService> logger)
+        ILogger<PurchaseService> logger,
+        HttpClient httpClient)
     {
         _context        = context;
         _qrService      = qrService;
         _paymentService = paymentService;
         _logger         = logger;
+        _httpClient     = httpClient;
     }
 
-    // ─── Queries ──────────────────────────────────────────────────────────
+    // ─── Queries ─────────────────────────────────────────────────────────[...]
 
     public async Task<ServiceResponse<IEnumerable<PurchaseResponseDto>>> GetAllAsync()
     {
@@ -257,6 +260,34 @@ public class PurchaseService : IPurchaseService
 
             await transaction.CommitAsync();
 
+            // 7. Después de crear la compra y generar el QR: enviar webhook a n8n
+            foreach (var ticket in tickets)
+            {
+                // Cargar la relación PerformanceSeat con Seat para obtener Row y SeatOrder
+                var ticketWithSeat = await _context.Tickets
+                    .Include(t => t.PerformanceSeat)
+                    .ThenInclude(ps => ps.Seat)
+                    .FirstOrDefaultAsync(t => t.Id == ticket.Id);
+
+                if (ticketWithSeat != null)
+                {
+                    await _httpClient.PostAsJsonAsync(
+                        "https://nebula-eventual.app.n8n.cloud/webhook/ticket-purchased",
+                        new
+                        {
+                            buyerName = buyerEmail.Split('@')[0],
+                            buyerEmail = buyerEmail,
+                            playName = performance.Play.Name,
+                            performanceDate = performance.PerformanceDate.ToString("yyyy-MM-dd"),
+                            startTime = performance.StartTime.ToString("HH:mm"),
+                            seatRow = ticketWithSeat.PerformanceSeat.Seat.Row,
+                            seatNumber = ticketWithSeat.PerformanceSeat.Seat.SeatOrder,
+                            qrUuid = ticketWithSeat.QrUuid
+                        }
+                    );
+                }
+            }
+
             purchase.Performance = performance;
             response.Data        = MapToDto(purchase);
             response.Success     = true;
@@ -313,7 +344,7 @@ public class PurchaseService : IPurchaseService
         return response;
     }
 
-    // ─── Delete ───────────────────────────────────────────────────────────
+    // ─── Delete ─────────────────────────────────────────────────────────[...]
 
     public async Task<ServiceResponse<bool>> DeleteAsync(int id)
     {
@@ -346,7 +377,7 @@ public class PurchaseService : IPurchaseService
         return response;
     }
 
-    // ─── Mapping ──────────────────────────────────────────────────────────
+    // ─── Mapping ────────────────────────────────────────────────────────[...]
 
     private static PurchaseResponseDto MapToDto(Purchase p) => new()
     {
