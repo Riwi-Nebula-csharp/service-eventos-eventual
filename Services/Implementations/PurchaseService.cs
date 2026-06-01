@@ -3,7 +3,7 @@ using service_eventos_eventual.Database.Data;
 using service_eventos_eventual.DTOs;
 using service_eventos_eventual.Models;
 using service_eventos_eventual.Response;
-using service_eventos_eternal.Services.Interfaces;
+using service_eventos_eventual.Services.Interfaces;
 
 namespace service_eventos_eventual.Services.Implementations;
 
@@ -377,7 +377,7 @@ public class PurchaseService : IPurchaseService
         return response;
     }
 
-    // ─── Mapping ────────────────────────────────────────────────────────[...]
+    // ─── Mapping ────────────────────────────────────────────────────────[.[...]
 
     private static PurchaseResponseDto MapToDto(Purchase p) => new()
     {
